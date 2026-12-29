@@ -1,0 +1,115 @@
+/* Custom ChaiCode desktop scrollbar — dark/light-safe and non-intrusive.
+ * Zero global color overrides and zero navbar padding/margin shifts. */
+
+@supports not selector(::-webkit-scrollbar) {
+  :root {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(249, 115, 22, 0.45) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.35);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  min-height: 36px;
+  min-width: 36px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.85), rgba(234, 88, 12, 0.85));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #FB923C, #EA580C);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Smooth scrolling for anchor jumps and programmatic scrolls */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Windows/Linux dedicated 32px top titlebar drag strip — never injected on macOS */
+html:not([data-platform="darwin"]) #chaicode-drag-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  background: #0B0F19;
+  -webkit-app-region: drag;
+  z-index: 2147483647;
+}
+
+/* Offset the page and sticky/fixed top header down cleanly below the 32px drag strip on Windows/Linux */
+html:not([data-platform="darwin"]) {
+  padding-top: 32px !important;
+  box-sizing: border-box !important;
+  background-color: #0B0F19 !important;
+}
+
+html:not([data-platform="darwin"]) [data-chaicode-topbar-offset="true"] {
+  top: 32px !important;
+}
+
+/* macOS hiddenInset traffic-light spacing & empty-header drag region */
+html[data-platform="darwin"] header,
+html[data-platform="darwin"] nav {
+  -webkit-app-region: drag;
+}
+
+html[data-platform="darwin"] header a,
+html[data-platform="darwin"] header button,
+html[data-platform="darwin"] header input,
+html[data-platform="darwin"] header select,
+html[data-platform="darwin"] header textarea,
+html[data-platform="darwin"] header [role="button"],
+html[data-platform="darwin"] header [role="link"],
+html[data-platform="darwin"] header [role="menuitem"],
+html[data-platform="darwin"] nav a,
+html[data-platform="darwin"] nav button,
+html[data-platform="darwin"] nav input,
+html[data-platform="darwin"] nav select,
+html[data-platform="darwin"] nav textarea,
+html[data-platform="darwin"] nav [role="button"],
+html[data-platform="darwin"] nav [role="link"],
+html[data-platform="darwin"] nav [role="menuitem"] {
+  -webkit-app-region: no-drag !important;
+}
+
+/* Clear the macOS red/yellow/green traffic lights without shifting the full-width header background */
+html[data-platform="darwin"] [data-chaicode-topbar-inner="true"] {
+  box-sizing: border-box !important;
+  padding-left: 84px !important;
+}
+
+/* Keep users inside the /learn workspace by hiding "Back to home" links */
+a[href="/"] {
+  display: none !important;
+}

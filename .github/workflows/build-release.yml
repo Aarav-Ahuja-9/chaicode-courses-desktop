@@ -1,0 +1,97 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      ELECTRON_MIRROR: https://github.com/castlabs/electron-releases/releases/download/
+      CASTLABS_EVS_TOKEN: ${{ secrets.CASTLABS_EVS_TOKEN }}
+      EVS_ACCOUNT: ${{ secrets.EVS_ACCOUNT }}
+      EVS_PASS: ${{ secrets.EVS_PASS }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Python & CastLabs EVS (when credentials are configured)
+        if: env.CASTLABS_EVS_TOKEN != '' || (env.EVS_ACCOUNT != '' && env.EVS_PASS != '')
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install castlabs-evs CLI
+        if: env.CASTLABS_EVS_TOKEN != '' || (env.EVS_ACCOUNT != '' && env.EVS_PASS != '')
+        run: python -m pip install --upgrade castlabs-evs
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & compile
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Package Windows (.exe NSIS + portable)
+        if: runner.os == 'Windows'
+        run: npm run dist:win
+
+      - name: Package macOS (universal .dmg + .zip)
+        if: runner.os == 'macOS'
+        run: npm run dist:mac
+
+      - name: Upload Windows artifacts
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChaiCode-Windows
+          path: |
+            release/*.exe
+            release/*.blockmap
+          if-no-files-found: error
+
+      - name: Upload macOS artifacts
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChaiCode-macOS-universal
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+          if-no-files-found: error
+
+      - name: Publish release assets on v* tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+          draft: false
+          prerelease: false
